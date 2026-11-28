@@ -16,9 +16,9 @@ class CommentController extends Controller
     /**
      * List film comments.
      */
-    public function index(string $id): Responsable
+    public function index(Film $film): Responsable
     {
-        $film = Film::findOrFail($id);
+        // TODO: Consider pagination for large comment lists.
         $comments = $film->comments()->with('user')->latest()->get();
 
         return new SuccessResponse(new CommentCollection($comments)->resolve());
@@ -27,9 +27,8 @@ class CommentController extends Controller
     /**
      * Add a film comment.
      */
-    public function store(StoreCommentRequest $request, string $id): Responsable
+    public function store(StoreCommentRequest $request, Film $film): Responsable
     {
-        $film = Film::findOrFail($id);
         $comment = $film->comments()->create([
             ...$request->validated(),
             'user_id' => $request->user()->id,
@@ -38,14 +37,6 @@ class CommentController extends Controller
         $comment->load('user');
 
         return new SuccessResponse(new CommentResource($comment)->resolve(), code: 201);
-    }
-
-    /**
-     * Show a comment.
-     */
-    public function show(string $id): Responsable
-    {
-        return new SuccessResponse([]);
     }
 
     /**

@@ -29,7 +29,7 @@ class StoreCommentRequest extends FormRequest
             'comment_id' => [
                 'sometimes',
                 'integer',
-                Rule::exists('comments', 'id')->where('film_id', $this->route('id')),
+                Rule::exists('comments', 'id')->where('film_id', $this->route('film')->id),
             ],
         ];
     }

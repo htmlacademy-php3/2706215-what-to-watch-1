@@ -66,9 +66,10 @@ class FilmController extends Controller
     /**
      * Show a film.
      */
-    public function show(string $id): Responsable
+    public function show(Film $film): Responsable
     {
-        $film = Film::with(['genres', 'comments'])->findOrFail($id);
+        // TODO: Use database aggregates for rating and score count.
+        $film->load(['genres', 'comments']);
 
         return new SuccessResponse(new FilmResource($film)->resolve());
     }
@@ -102,9 +103,8 @@ class FilmController extends Controller
     /**
      * List similar films.
      */
-    public function similar(string $id): Responsable
+    public function similar(Film $film): Responsable
     {
-        $film = Film::findOrFail($id);
         $genreIds = $film->genres()->allRelatedIds();
 
         $similarFilms = Film::query()

@@ -21,7 +21,7 @@ test('guest can view film comments', function () {
         ->create();
     Comment::factory()->create();
 
-    $response = $this->getJson(route('comments.index', ['id' => $film->id]));
+    $response = $this->getJson(route('comments.index', ['film' => $film->id]));
 
     $response->assertOk();
     $response->assertJsonCount(2, 'data');
@@ -49,7 +49,7 @@ test('guest sees anonymous comment author as guest', function () {
     $film = Film::factory()->create();
     Comment::factory()->for($film)->create(['user_id' => null]);
 
-    $response = $this->getJson(route('comments.index', ['id' => $film->id]));
+    $response = $this->getJson(route('comments.index', ['film' => $film->id]));
 
     $response->assertOk();
     $response->assertJsonPath('data.0.author_name', 'Гость');
@@ -61,7 +61,7 @@ test('guest cannot view comments of a nonexistent film', function () {
     $filmId = $film->id;
     $film->delete();
 
-    $response = $this->getJson(route('comments.index', ['id' => $filmId]));
+    $response = $this->getJson(route('comments.index', ['film' => $filmId]));
 
     $response->assertNotFound();
     $response->assertJsonStructure(['message']);
@@ -71,7 +71,7 @@ test('guest cannot create a comment', function () {
     /** @var TestCase $this */
     $film = Film::factory()->create();
 
-    $response = $this->postJson(route('comments.store', ['id' => $film->id]), [
+    $response = $this->postJson(route('comments.store', ['film' => $film->id]), [
         'text' => 'An engaging film with memorable characters and a beautifully crafted story.',
         'rating' => 8,
     ]);
@@ -86,7 +86,7 @@ test('authenticated user can create a comment', function () {
     $text = fake()->realTextBetween(50, 400);
     $this->actingAs($user);
 
-    $response = $this->postJson(route('comments.store', ['id' => $film->id]), [
+    $response = $this->postJson(route('comments.store', ['film' => $film->id]), [
         'text' => $text,
         'rating' => 8,
     ]);
@@ -116,7 +116,7 @@ test('authenticated user can reply to a comment', function () {
     $text = fake()->realTextBetween(50, 400);
     $this->actingAs($user);
 
-    $response = $this->postJson(route('comments.store', ['id' => $film->id]), [
+    $response = $this->postJson(route('comments.store', ['film' => $film->id]), [
         'text' => $text,
         'rating' => 8,
         'comment_id' => $parentComment->id,
@@ -280,4 +280,51 @@ test('moderator can delete another user\'s comment with all descendants', functi
     $this->assertDatabaseMissing('comments', ['id' => $reply->id]);
     $this->assertDatabaseMissing('comments', ['id' => $nestedReply->id]);
     $this->assertDatabaseHas('comments', ['id' => $unrelatedComment->id]);
+});
+
+test('authenticated user cannot comment on a nonexistent film', function () {
+    /** @var TestCase $this */
+    $user = User::factory()->create();
+    $film = Film::factory()->create();
+    $filmId = $film->id;
+    $film->delete();
+    $this->actingAs($user);
+
+    $response = $this->postJson(route('comments.store', ['film' => $filmId]), [
+        'text' => fake()->realTextBetween(50, 400),
+        'rating' => 8,
+    ]);
+
+    $response->assertNotFound();
+    $response->assertJsonStructure(['message']);
+});
+
+test('user cannot update a nonexistent comment', function () {
+    /** @var TestCase $this */
+    $user = User::factory()->create();
+    $comment = Comment::factory()->for($user)->create();
+    $commentId = $comment->id;
+    $comment->delete();
+    $this->actingAs($user);
+
+    $response = $this->patchJson(route('comments.update', ['comment' => $commentId]), [
+        'text' => fake()->realTextBetween(50, 400),
+    ]);
+
+    $response->assertNotFound();
+    $response->assertJsonStructure(['message']);
+});
+
+test('user cannot delete a nonexistent comment', function () {
+    /** @var TestCase $this */
+    $user = User::factory()->create();
+    $comment = Comment::factory()->for($user)->create();
+    $commentId = $comment->id;
+    $comment->delete();
+    $this->actingAs($user);
+
+    $response = $this->deleteJson(route('comments.destroy', ['comment' => $commentId]));
+
+    $response->assertNotFound();
+    $response->assertJsonStructure(['message']);
 });
