@@ -3,6 +3,10 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Repositories\MovieRepositoryInterface;
+use App\Repositories\OmdbMovieRepository;
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,7 +17,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(MovieRepositoryInterface::class, function (): OmdbMovieRepository {
+            $httpClient = new Client;
+            $requestFactory = new HttpFactory;
+            $omdbApiKey = config('services.omdb.key');
+
+            return new OmdbMovieRepository(
+                $httpClient,
+                $requestFactory,
+                $omdbApiKey,
+            );
+        });
     }
 
     /**

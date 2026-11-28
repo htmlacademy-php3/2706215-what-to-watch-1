@@ -10,6 +10,7 @@ use App\Http\Resources\FilmListCollection;
 use App\Http\Resources\FilmResource;
 use App\Http\Responses\PaginatedResponse;
 use App\Http\Responses\SuccessResponse;
+use App\Jobs\UpdateFilmFromSource;
 use App\Models\Film;
 use App\Models\Genre;
 use Illuminate\Contracts\Support\Responsable;
@@ -55,6 +56,8 @@ class FilmController extends Controller
             'imdb_id' => $request->validated('imdb_id'),
             'status' => FilmStatus::PENDING,
         ]);
+
+        UpdateFilmFromSource::dispatch($film->imdb_id);
 
         return new SuccessResponse([
             'id' => $film->id,
