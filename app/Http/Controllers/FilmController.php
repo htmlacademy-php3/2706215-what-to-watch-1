@@ -42,7 +42,7 @@ class FilmController extends Controller
             $films->orderBy('released', $orderDirection);
         }
 
-        $films = $films->paginate(8);
+        $films = $films->paginate(8)->withQueryString();
 
         return new PaginatedResponse(new FilmListCollection($films)->resource);
     }

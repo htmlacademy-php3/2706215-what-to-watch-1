@@ -76,6 +76,44 @@ test('guest can view the second page of films', function () {
     $response->assertJsonPath('total', 9);
 });
 
+test('guest can follow pagination links preserving film filters and sorting', function () {
+    /** @var TestCase $this */
+    $genre = Genre::factory()->create();
+    $newestFilm = Film::factory()->hasAttached($genre)->create([
+        'status' => FilmStatus::READY->value,
+        'released' => 2020,
+    ]);
+    Film::factory()->count(8)->hasAttached($genre)->create([
+        'status' => FilmStatus::READY->value,
+        'released' => 2000,
+    ]);
+    Film::factory()->create([
+        'status' => FilmStatus::READY->value,
+        'released' => 2020,
+    ]);
+
+    $filters = [
+        'genre' => $genre->id,
+        'status' => FilmStatus::READY->value,
+        'order_by' => 'released',
+        'order_to' => 'asc',
+    ];
+    $firstPageResponse = $this->getJson(route('films.index', $filters));
+
+    $firstPageResponse->assertOk();
+    $firstPageResponse->assertJsonCount(8, 'data');
+    $nextPageUrl = $firstPageResponse->json('next_page_url');
+    $this->assertIsString($nextPageUrl);
+
+    $response = $this->getJson($nextPageUrl);
+
+    $response->assertOk();
+    $response->assertJsonCount(1, 'data');
+    $response->assertJsonPath('data.0.id', $newestFilm->id);
+    $response->assertJsonPath('current_page', 2);
+    $response->assertJsonPath('total', 9);
+});
+
 test('guest can filter films by genre', function () {
     /** @var TestCase $this */
     $genre = Genre::factory()->create();
