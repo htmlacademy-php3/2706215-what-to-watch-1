@@ -4,6 +4,11 @@ namespace App\Http\Responses;
 
 class ValidationResponse extends BaseResponse
 {
+    /**
+     * Initialize a validation error response with messages grouped by field.
+     *
+     * @param  array<string, list<string>>  $errors
+     */
     public function __construct(
         protected array $errors,
         bool $status = false,
@@ -13,6 +18,11 @@ class ValidationResponse extends BaseResponse
         parent::__construct($status, $message, $code);
     }
 
+    /**
+     * Return the validation messages under the API's errors key.
+     *
+     * @return array{errors: array<string, list<string>>}
+     */
     protected function payload(): array
     {
         return $this->compact([

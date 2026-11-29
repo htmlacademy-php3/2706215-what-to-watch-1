@@ -7,7 +7,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 class PaginatedResponse extends BaseResponse
 {
     /**
-     * @param LengthAwarePaginator<string, mixed> $paginator
+     * @param  LengthAwarePaginator<array-key, mixed>  $paginator
      */
     public function __construct(
         protected LengthAwarePaginator $paginator,
@@ -18,6 +18,20 @@ class PaginatedResponse extends BaseResponse
         parent::__construct($status, $message, $code);
     }
 
+    /**
+     * Return the page items and pagination fields at the top level.
+     *
+     * @return array{
+     *     data: array<array-key, mixed>,
+     *     current_page: int,
+     *     first_page_url: string,
+     *     last_page_url: string,
+     *     next_page_url: string|null,
+     *     prev_page_url: string|null,
+     *     per_page: int,
+     *     total: int
+     * }
+     */
     protected function payload(): array
     {
         return [

@@ -4,6 +4,7 @@ namespace App\Http\Responses;
 
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 abstract class BaseResponse implements Responsable
@@ -27,9 +28,9 @@ abstract class BaseResponse implements Responsable
     /**
      * Build the JSON HTTP response.
      *
-     * @param \Illuminate\Http\Request $request
+     * @param  Request  $request
      */
-    public function toResponse($request): Response
+    public function toResponse(mixed $request): Response
     {
         return new JsonResponse([
             ...$this->payload(),
@@ -41,11 +42,11 @@ abstract class BaseResponse implements Responsable
     /**
      * Remove null values while preserving keys.
      *
-     * @param array<string, mixed> $fields
+     * @param  array<string, mixed>  $fields
      * @return array<string, mixed>
      */
     public function compact(array $fields): array
     {
-        return array_filter($fields, static fn($item) => $item !== null);
+        return array_filter($fields, static fn (mixed $item): bool => $item !== null);
     }
 }

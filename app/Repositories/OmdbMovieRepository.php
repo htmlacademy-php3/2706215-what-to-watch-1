@@ -16,6 +16,9 @@ final class OmdbMovieRepository implements MovieRepositoryInterface
 {
     private const BASE_URL = 'https://www.omdbapi.com/';
 
+    /**
+     * Initialize the HTTP dependencies and OMDb API credentials.
+     */
     public function __construct(
         private ClientInterface $httpClient,
         private RequestFactoryInterface $requestFactory,
@@ -39,7 +42,7 @@ final class OmdbMovieRepository implements MovieRepositoryInterface
 
         $request = $this->requestFactory->createRequest(
             'GET',
-            self::BASE_URL . '?' . $query
+            self::BASE_URL.'?'.$query
         );
 
         $response = $this->httpClient->sendRequest($request);
