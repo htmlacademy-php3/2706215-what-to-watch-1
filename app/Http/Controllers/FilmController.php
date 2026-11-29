@@ -15,7 +15,9 @@ use App\Models\Film;
 use App\Models\Genre;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class FilmController extends Controller
 {
@@ -69,8 +71,10 @@ class FilmController extends Controller
     /**
      * Show a film.
      */
-    public function show(Film $film): Responsable
+    public function show(Request $request, Film $film): Responsable
     {
+        Gate::forUser($request->user('sanctum'))->authorize('view', $film);
+
         // TODO: Use database aggregates for rating and score count.
         $film->load(['genres', 'comments']);
 

@@ -185,14 +185,63 @@ test('moderator can filter films by status', function () {
     $response->assertJsonPath('data.0.id', $film->id);
 });
 
-test('client cannot view films awaiting moderation', function () {
+test('guest cannot request films with an unpublished status', function (string $status) {
+    /** @var TestCase $this */
+    $response = $this->getJson(route('films.index', ['status' => $status]));
+
+    $response->assertUnauthorized();
+})->with(['pending', 'moderate']);
+
+test('client cannot view films awaiting moderation', function (string $status) {
     /** @var TestCase $this */
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    $response = $this->getJson(route('films.index', ['status' => FilmStatus::MODERATE->value]));
+    $response = $this->getJson(route('films.index', ['status' => $status]));
 
     $response->assertForbidden();
+})->with(['pending', 'moderate']);
+
+test('film card and promo respect publication status and user role', function (?string $role, string $status, int $expectedStatus) {
+    /** @var TestCase $this */
+    $film = Film::factory()->create([
+        'status' => $status,
+        'is_promo' => true,
+    ]);
+
+    if ($role !== null) {
+        $userRole = Role::query()->where('name', $role)->firstOrFail();
+        $user = User::factory()->create(['role_id' => $userRole->id]);
+        $this->withToken($user->createToken('test-token')->plainTextToken);
+    }
+
+    $filmResponse = $this->getJson(route('films.show', ['film' => $film->id]));
+    $promoResponse = $this->getJson(route('promo.index'));
+
+    $filmResponse->assertStatus($expectedStatus);
+    $promoResponse->assertStatus($expectedStatus);
+})->with([
+    'guest cannot view a pending film' => [null, 'pending', 404],
+    'client cannot view a film under moderation' => ['client', 'moderate', 404],
+    'moderator can view a film under moderation' => ['moderator', 'moderate', 200],
+]);
+
+test('guest can view film card and promo after publication', function () {
+    /** @var TestCase $this */
+    $film = Film::factory()->create([
+        'status' => FilmStatus::PENDING,
+        'is_promo' => true,
+    ]);
+    $filmUrl = route('films.show', ['film' => $film->id]);
+    $promoUrl = route('promo.index');
+
+    $this->getJson($filmUrl)->assertNotFound();
+    $this->getJson($promoUrl)->assertNotFound();
+
+    $film->update(['status' => FilmStatus::READY]);
+
+    $this->getJson($filmUrl)->assertOk();
+    $this->getJson($promoUrl)->assertOk();
 });
 
 test('guest can view a film', function () {

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enum\FilmStatus;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,13 @@ class IndexFilmRequest extends FormRequest
             return true;
         }
 
-        return $this->user('sanctum')?->can('moderate') ?? false;
+        $user = $this->user('sanctum');
+
+        if ($user === null) {
+            throw new AuthenticationException;
+        }
+
+        return $user->can('moderate');
     }
 
     /**

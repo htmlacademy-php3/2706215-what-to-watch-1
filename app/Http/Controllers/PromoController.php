@@ -6,18 +6,22 @@ use App\Http\Resources\FilmResource;
 use App\Http\Responses\SuccessResponse;
 use App\Models\Film;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class PromoController extends Controller
 {
     /**
      * Show the promo film.
      */
-    public function index(): Responsable
+    public function index(Request $request): Responsable
     {
         $film = Film::with(['genres', 'comments'])
             ->where('is_promo', true)
             ->firstOrFail();
+
+        Gate::forUser($request->user('sanctum'))->authorize('view', $film);
 
         return new SuccessResponse(new FilmResource($film)->resolve());
     }
