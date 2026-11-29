@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCommentRequest;
 use App\Http\Requests\UpdateCommentRequest;
 use App\Http\Resources\CommentCollection;
 use App\Http\Resources\CommentResource;
+use App\Http\Responses\PaginatedResponse;
 use App\Http\Responses\SuccessResponse;
 use App\Models\Comment;
 use App\Models\Film;
@@ -19,10 +20,9 @@ class CommentController extends Controller
      */
     public function index(Film $film): Responsable
     {
-        // TODO: Consider pagination for large comment lists.
-        $comments = $film->comments()->with('user')->latest()->get();
+        $comments = $film->comments()->with('user')->latest()->orderByDesc('id')->paginate(20);
 
-        return new SuccessResponse(new CommentCollection($comments)->resolve());
+        return new PaginatedResponse(new CommentCollection($comments)->resource);
     }
 
     /**
