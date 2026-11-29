@@ -10,6 +10,7 @@ use App\Http\Resources\FilmListCollection;
 use App\Http\Resources\FilmResource;
 use App\Http\Responses\PaginatedResponse;
 use App\Http\Responses\SuccessResponse;
+use App\Jobs\UpdateFilmFromSource;
 use App\Models\Film;
 use App\Models\Genre;
 use Illuminate\Contracts\Support\Responsable;
@@ -56,6 +57,8 @@ class FilmController extends Controller
             'status' => FilmStatus::PENDING,
         ]);
 
+        UpdateFilmFromSource::dispatch($film->imdb_id);
+
         return new SuccessResponse([
             'id' => $film->id,
             'imdb_id' => $film->imdb_id,
@@ -66,9 +69,10 @@ class FilmController extends Controller
     /**
      * Show a film.
      */
-    public function show(string $id): Responsable
+    public function show(Film $film): Responsable
     {
-        $film = Film::with(['genres', 'comments'])->findOrFail($id);
+        // TODO: Use database aggregates for rating and score count.
+        $film->load(['genres', 'comments']);
 
         return new SuccessResponse(new FilmResource($film)->resolve());
     }
@@ -102,9 +106,8 @@ class FilmController extends Controller
     /**
      * List similar films.
      */
-    public function similar(string $id): Responsable
+    public function similar(Film $film): Responsable
     {
-        $film = Film::findOrFail($id);
         $genreIds = $film->genres()->allRelatedIds();
 
         $similarFilms = Film::query()

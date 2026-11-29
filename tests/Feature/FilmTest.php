@@ -166,7 +166,7 @@ test('guest can view a film', function () {
     Comment::factory()->for($film)->create(['rating' => 6]);
     Comment::factory()->for($film)->create(['rating' => 8]);
 
-    $response = $this->getJson(route('films.show', ['id' => $film->id]));
+    $response = $this->getJson(route('films.show', ['film' => $film->id]));
 
     $response->assertOk();
     $response->assertJsonStructure([
@@ -215,7 +215,7 @@ test('guest cannot view a nonexistent film', function () {
     $filmId = $film->id;
     $film->delete();
 
-    $response = $this->getJson(route('films.show', ['id' => $filmId]));
+    $response = $this->getJson(route('films.show', ['film' => $filmId]));
 
     $response->assertNotFound();
     $response->assertJsonStructure(['message']);
@@ -230,7 +230,7 @@ test('authenticated user can view a favorite film', function () {
     $user->favorites()->attach($film->id);
     $this->actingAs($user);
 
-    $response = $this->getJson(route('films.show', ['id' => $film->id]));
+    $response = $this->getJson(route('films.show', ['film' => $film->id]));
 
     $response->assertOk();
     $response->assertJsonPath('data.id', $film->id);
@@ -245,7 +245,7 @@ test('authenticated user can view a film outside favorites', function () {
     ]);
     $this->actingAs($user);
 
-    $response = $this->getJson(route('films.show', ['id' => $film->id]));
+    $response = $this->getJson(route('films.show', ['film' => $film->id]));
 
     $response->assertOk();
     $response->assertJsonPath('data.id', $film->id);
@@ -260,7 +260,7 @@ test('guest can view similar films', function () {
     ]);
     $film->genres()->attach($genre->id);
 
-    $similarFilms = Film::factory()->count(2)->create([
+    $similarFilms = Film::factory()->count(5)->create([
         'status' => FilmStatus::READY->value,
     ]);
 
@@ -272,10 +272,10 @@ test('guest can view similar films', function () {
         'status' => FilmStatus::READY->value,
     ]);
 
-    $response = $this->getJson(route('films.similar', ['id' => $film->id]));
+    $response = $this->getJson(route('films.similar', ['film' => $film->id]));
 
     $response->assertOk();
-    $response->assertJsonCount(2, 'data');
+    $response->assertJsonCount(4, 'data');
     $response->assertJsonStructure([
         'data' => [
             '*' => [
@@ -287,10 +287,9 @@ test('guest can view similar films', function () {
         ],
     ]);
 
-    $this->assertEqualsCanonicalizing(
-        $similarFilms->modelKeys(),
-        array_column($response->json('data'), 'id'),
-    );
+    foreach ($response->json('data') as $similarFilm) {
+        $this->assertContains($similarFilm['id'], $similarFilms->modelKeys());
+    }
 });
 
 test('guest cannot create a film', function () {
@@ -389,7 +388,7 @@ test('moderator can update a film', function () {
         'status' => FilmStatus::READY->value,
         'background_color' => '#A1b2C3ff',
         'released' => $released,
-        'genre' => [$newGenre->name],
+        'genre' => [$newGenre->name, 'Thriller'],
     ]);
 
     $response->assertOk();
@@ -398,9 +397,9 @@ test('moderator can update a film', function () {
     $response->assertJsonPath('data.status', FilmStatus::READY->value);
     $response->assertJsonPath('data.background_color', '#A1b2C3ff');
     $response->assertJsonPath('data.released', $released);
-    $response->assertJsonCount(1, 'data.genres');
-    $response->assertJsonPath('data.genres.0.id', $newGenre->id);
-    $response->assertJsonPath('data.genres.0.name', $newGenre->name);
+    $response->assertJsonCount(2, 'data.genres');
+    $response->assertJsonFragment(['id' => $newGenre->id, 'name' => $newGenre->name]);
+    $response->assertJsonFragment(['name' => 'Thriller']);
 
     $this->assertDatabaseHas('films', [
         'id' => $film->id,
@@ -415,8 +414,47 @@ test('moderator can update a film', function () {
         'film_id' => $film->id,
         'genre_id' => $newGenre->id,
     ]);
+    $this->assertDatabaseHas('film_genre', [
+        'film_id' => $film->id,
+        'genre_id' => Genre::query()->where('name', 'Thriller')->firstOrFail()->id,
+    ]);
     $this->assertDatabaseMissing('film_genre', [
         'film_id' => $film->id,
         'genre_id' => $oldGenre->id,
     ]);
+});
+
+test('guest cannot view similar films for a nonexistent film', function () {
+    /** @var TestCase $this */
+    $film = Film::factory()->create();
+    $filmId = $film->id;
+    $film->delete();
+
+    $response = $this->getJson(route('films.similar', ['film' => $filmId]));
+
+    $response->assertNotFound();
+    $response->assertJsonStructure(['message']);
+});
+
+test('moderator cannot update a nonexistent film', function () {
+    /** @var TestCase $this */
+    $moderatorRole = Role::query()
+        ->where('name', UserRole::MODERATOR->value)
+        ->firstOrFail();
+    $user = User::factory()->create([
+        'role_id' => $moderatorRole->id,
+    ]);
+    $film = Film::factory()->create();
+    $filmId = $film->id;
+    $film->delete();
+    $this->actingAs($user);
+
+    $response = $this->patchJson(route('films.update', ['film' => $filmId]), [
+        'name' => 'Updated film name',
+        'imdb_id' => $film->imdb_id,
+        'status' => FilmStatus::READY->value,
+    ]);
+
+    $response->assertNotFound();
+    $response->assertJsonStructure(['message']);
 });

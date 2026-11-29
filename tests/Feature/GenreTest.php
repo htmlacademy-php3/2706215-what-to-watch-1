@@ -105,3 +105,24 @@ test('moderator can update a genre', function () {
     $response->assertJsonPath('data.id', $genre->id);
     $response->assertJsonPath('data.name', 'Drama');
 });
+
+test('moderator cannot update a nonexistent genre', function () {
+    /** @var TestCase $this */
+    $moderatorRole = Role::query()
+        ->where('name', UserRole::MODERATOR->value)
+        ->firstOrFail();
+    $user = User::factory()->create([
+        'role_id' => $moderatorRole->id,
+    ]);
+    $genre = Genre::factory()->create();
+    $genreId = $genre->id;
+    $genre->delete();
+    $this->actingAs($user);
+
+    $response = $this->patchJson(route('genres.update', ['genre' => $genreId]), [
+        'name' => 'Drama',
+    ]);
+
+    $response->assertNotFound();
+    $response->assertJsonStructure(['message']);
+});

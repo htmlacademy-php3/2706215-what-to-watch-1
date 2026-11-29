@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\FilmResource;
 use App\Http\Responses\SuccessResponse;
+use App\Models\Film;
 use Illuminate\Contracts\Support\Responsable;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PromoController extends Controller
 {
@@ -13,14 +15,27 @@ class PromoController extends Controller
      */
     public function index(): Responsable
     {
-        return new SuccessResponse([]);
+        $film = Film::with(['genres', 'comments'])
+            ->where('is_promo', true)
+            ->firstOrFail();
+
+        return new SuccessResponse(new FilmResource($film)->resolve());
     }
 
     /**
      * Set the promo film.
      */
-    public function store(Request $request, string $id): Responsable
+    public function store(Film $film): Responsable
     {
-        return new SuccessResponse([]);
+        DB::transaction(function () use ($film): void {
+            Film::query()->whereKeyNot($film->id)->where('is_promo', true)
+                ->update(['is_promo' => false]);
+
+            $film->update(['is_promo' => true]);
+        });
+
+        $film->load(['genres', 'comments']);
+
+        return new SuccessResponse(new FilmResource($film)->resolve());
     }
 }
