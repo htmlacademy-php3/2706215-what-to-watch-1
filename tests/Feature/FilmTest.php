@@ -8,10 +8,16 @@ use App\Models\Genre;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    Cache::forget('promo');
+});
 
 test('guest can view the film list', function () {
     /** @var TestCase $this */
@@ -239,9 +245,85 @@ test('guest can view film card and promo after publication', function () {
     $this->getJson($promoUrl)->assertNotFound();
 
     $film->update(['status' => FilmStatus::READY]);
+    Cache::forget('promo');
 
     $this->getJson($filmUrl)->assertOk();
     $this->getJson($promoUrl)->assertOk();
+});
+
+test('repeated promo requests use cached data without database queries', function (): void {
+    /** @var TestCase $this */
+    $genre = Genre::factory()->create();
+    $film = Film::factory()->hasAttached($genre)->create([
+        'status' => FilmStatus::READY,
+        'is_promo' => true,
+    ]);
+    Comment::factory()->for($film)->create(['rating' => 8]);
+    $firstResponse = $this->getJson(route('promo.index'));
+    $firstResponse->assertOk();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    try {
+        $cachedResponse = $this->getJson(route('promo.index'));
+        $queries = DB::getQueryLog();
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+    }
+
+    $cachedResponse->assertOk();
+    $this->assertSame($firstResponse->json('data'), $cachedResponse->json('data'));
+    $this->assertCount(0, $queries);
+});
+
+test('changing promo through the API invalidates cached data', function (): void {
+    /** @var TestCase $this */
+    $originalPromo = Film::factory()->create([
+        'status' => FilmStatus::READY,
+        'is_promo' => true,
+    ]);
+    $newPromo = Film::factory()->create([
+        'status' => FilmStatus::READY,
+        'is_promo' => false,
+    ]);
+    $moderatorRole = Role::query()
+        ->where('name', UserRole::MODERATOR->value)
+        ->firstOrFail();
+    $moderator = User::factory()->create(['role_id' => $moderatorRole->id]);
+
+    $this->getJson(route('promo.index'))
+        ->assertOk()
+        ->assertJsonPath('data.id', $originalPromo->id);
+
+    $this->actingAs($moderator, 'sanctum');
+    $this->postJson(route('promo.store', ['film' => $newPromo->id]))->assertOk();
+
+    $this->getJson(route('promo.index'))
+        ->assertOk()
+        ->assertJsonPath('data.id', $newPromo->id);
+});
+
+test('cached promo keeps favorite status specific to each user', function (): void {
+    /** @var TestCase $this */
+    $film = Film::factory()->create([
+        'status' => FilmStatus::READY,
+        'is_promo' => true,
+    ]);
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $user->favorites()->attach($film->id);
+
+    $this->actingAs($user, 'sanctum');
+    $this->getJson(route('promo.index'))
+        ->assertOk()
+        ->assertJsonPath('data.is_favorite', true);
+
+    $this->actingAs($otherUser, 'sanctum');
+    $this->getJson(route('promo.index'))
+        ->assertOk()
+        ->assertJsonPath('data.is_favorite', false);
 });
 
 test('guest can view a film', function () {

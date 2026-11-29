@@ -16,6 +16,7 @@ use App\Models\Genre;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -103,6 +104,8 @@ class FilmController extends Controller
                 $film->genres()->sync($genreIds);
             }
         });
+
+        Cache::forget('promo');
 
         $film->load('genres')
             ->loadAvg('comments as average_rating', 'rating')

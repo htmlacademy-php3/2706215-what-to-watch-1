@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Resources\FilmResource;
 use App\Http\Responses\SuccessResponse;
 use App\Models\Film;
+use App\Models\Genre;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -17,12 +19,22 @@ class PromoController extends Controller
      */
     public function index(Request $request): Responsable
     {
-        $film = Film::query()
-            ->with('genres')
-            ->withAvg('comments as average_rating', 'rating')
-            ->withAggregate('comments as scores_count', 'rating', 'count')
-            ->where('is_promo', true)
-            ->firstOrFail();
+        $data = Cache::remember('promo', now()->addMinutes(10), function (): array {
+            $film = Film::query()
+                ->with('genres')
+                ->withAvg('comments as average_rating', 'rating')
+                ->withAggregate('comments as scores_count', 'rating', 'count')
+                ->where('is_promo', true)
+                ->firstOrFail();
+
+            return [
+                'attributes' => $film->getAttributes(),
+                'genres' => $film->genres->map->getAttributes()->all(),
+            ];
+        });
+
+        $film = (new Film)->newFromBuilder($data['attributes']);
+        $film->setRelation('genres', Genre::hydrate($data['genres']));
 
         Gate::forUser($request->user('sanctum'))->authorize('view', $film);
 
@@ -40,6 +52,8 @@ class PromoController extends Controller
 
             $film->update(['is_promo' => true]);
         });
+
+        Cache::forget('promo');
 
         $film->load('genres')
             ->loadAvg('comments as average_rating', 'rating')

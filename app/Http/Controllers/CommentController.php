@@ -10,6 +10,7 @@ use App\Http\Responses\SuccessResponse;
 use App\Models\Comment;
 use App\Models\Film;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Support\Facades\Cache;
 
 class CommentController extends Controller
 {
@@ -34,6 +35,8 @@ class CommentController extends Controller
             'user_id' => $request->user()->id,
         ]);
 
+        Cache::forget('promo');
+
         $comment->load('user');
 
         return new SuccessResponse(new CommentResource($comment)->resolve(), code: 201);
@@ -45,6 +48,9 @@ class CommentController extends Controller
     public function update(UpdateCommentRequest $request, Comment $comment): Responsable
     {
         $comment->update($request->validated());
+
+        Cache::forget('promo');
+
         $comment->load('user');
 
         return new SuccessResponse(new CommentResource($comment)->resolve());
@@ -56,6 +62,8 @@ class CommentController extends Controller
     public function destroy(Comment $comment): Responsable
     {
         $comment->delete();
+
+        Cache::forget('promo');
 
         return new SuccessResponse([]);
     }
