@@ -25,6 +25,8 @@ test('guest can view film comments', function () {
 
     $response->assertOk();
     $response->assertJsonCount(2, 'data');
+    $response->assertJsonPath('per_page', 20);
+    $response->assertJsonPath('total', 2);
     $response->assertJsonStructure([
         'data' => [
             '*' => ['id', 'text', 'rating', 'author_name', 'created_at'],

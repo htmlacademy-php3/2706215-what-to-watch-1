@@ -8,10 +8,16 @@ use App\Models\Genre;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    Cache::forget('promo');
+});
 
 test('guest can view the film list', function () {
     /** @var TestCase $this */
@@ -73,6 +79,44 @@ test('guest can view the second page of films', function () {
     $response->assertJsonPath('data.0.id', $oldestFilm->id);
     $response->assertJsonPath('current_page', 2);
     $response->assertJsonPath('per_page', 8);
+    $response->assertJsonPath('total', 9);
+});
+
+test('guest can follow pagination links preserving film filters and sorting', function () {
+    /** @var TestCase $this */
+    $genre = Genre::factory()->create();
+    $newestFilm = Film::factory()->hasAttached($genre)->create([
+        'status' => FilmStatus::READY->value,
+        'released' => 2020,
+    ]);
+    Film::factory()->count(8)->hasAttached($genre)->create([
+        'status' => FilmStatus::READY->value,
+        'released' => 2000,
+    ]);
+    Film::factory()->create([
+        'status' => FilmStatus::READY->value,
+        'released' => 2020,
+    ]);
+
+    $filters = [
+        'genre' => $genre->id,
+        'status' => FilmStatus::READY->value,
+        'order_by' => 'released',
+        'order_to' => 'asc',
+    ];
+    $firstPageResponse = $this->getJson(route('films.index', $filters));
+
+    $firstPageResponse->assertOk();
+    $firstPageResponse->assertJsonCount(8, 'data');
+    $nextPageUrl = $firstPageResponse->json('next_page_url');
+    $this->assertIsString($nextPageUrl);
+
+    $response = $this->getJson($nextPageUrl);
+
+    $response->assertOk();
+    $response->assertJsonCount(1, 'data');
+    $response->assertJsonPath('data.0.id', $newestFilm->id);
+    $response->assertJsonPath('current_page', 2);
     $response->assertJsonPath('total', 9);
 });
 
@@ -147,14 +191,139 @@ test('moderator can filter films by status', function () {
     $response->assertJsonPath('data.0.id', $film->id);
 });
 
-test('client cannot view films awaiting moderation', function () {
+test('guest cannot request films with an unpublished status', function (string $status) {
+    /** @var TestCase $this */
+    $response = $this->getJson(route('films.index', ['status' => $status]));
+
+    $response->assertUnauthorized();
+})->with(['pending', 'moderate']);
+
+test('client cannot view films awaiting moderation', function (string $status) {
     /** @var TestCase $this */
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    $response = $this->getJson(route('films.index', ['status' => FilmStatus::MODERATE->value]));
+    $response = $this->getJson(route('films.index', ['status' => $status]));
 
     $response->assertForbidden();
+})->with(['pending', 'moderate']);
+
+test('film card and promo respect publication status and user role', function (?string $role, string $status, int $expectedStatus) {
+    /** @var TestCase $this */
+    $film = Film::factory()->create([
+        'status' => $status,
+        'is_promo' => true,
+    ]);
+
+    if ($role !== null) {
+        $userRole = Role::query()->where('name', $role)->firstOrFail();
+        $user = User::factory()->create(['role_id' => $userRole->id]);
+        $this->withToken($user->createToken('test-token')->plainTextToken);
+    }
+
+    $filmResponse = $this->getJson(route('films.show', ['film' => $film->id]));
+    $promoResponse = $this->getJson(route('promo.index'));
+
+    $filmResponse->assertStatus($expectedStatus);
+    $promoResponse->assertStatus($expectedStatus);
+})->with([
+    'guest cannot view a pending film' => [null, 'pending', 404],
+    'client cannot view a film under moderation' => ['client', 'moderate', 404],
+    'moderator can view a film under moderation' => ['moderator', 'moderate', 200],
+]);
+
+test('guest can view film card and promo after publication', function () {
+    /** @var TestCase $this */
+    $film = Film::factory()->create([
+        'status' => FilmStatus::PENDING,
+        'is_promo' => true,
+    ]);
+    $filmUrl = route('films.show', ['film' => $film->id]);
+    $promoUrl = route('promo.index');
+
+    $this->getJson($filmUrl)->assertNotFound();
+    $this->getJson($promoUrl)->assertNotFound();
+
+    $film->update(['status' => FilmStatus::READY]);
+    Cache::forget('promo');
+
+    $this->getJson($filmUrl)->assertOk();
+    $this->getJson($promoUrl)->assertOk();
+});
+
+test('repeated promo requests use cached data without database queries', function (): void {
+    /** @var TestCase $this */
+    $genre = Genre::factory()->create();
+    $film = Film::factory()->hasAttached($genre)->create([
+        'status' => FilmStatus::READY,
+        'is_promo' => true,
+    ]);
+    Comment::factory()->for($film)->create(['rating' => 8]);
+    $firstResponse = $this->getJson(route('promo.index'));
+    $firstResponse->assertOk();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    try {
+        $cachedResponse = $this->getJson(route('promo.index'));
+        $queries = DB::getQueryLog();
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+    }
+
+    $cachedResponse->assertOk();
+    $this->assertSame($firstResponse->json('data'), $cachedResponse->json('data'));
+    $this->assertCount(0, $queries);
+});
+
+test('changing promo through the API invalidates cached data', function (): void {
+    /** @var TestCase $this */
+    $originalPromo = Film::factory()->create([
+        'status' => FilmStatus::READY,
+        'is_promo' => true,
+    ]);
+    $newPromo = Film::factory()->create([
+        'status' => FilmStatus::READY,
+        'is_promo' => false,
+    ]);
+    $moderatorRole = Role::query()
+        ->where('name', UserRole::MODERATOR->value)
+        ->firstOrFail();
+    $moderator = User::factory()->create(['role_id' => $moderatorRole->id]);
+
+    $this->getJson(route('promo.index'))
+        ->assertOk()
+        ->assertJsonPath('data.id', $originalPromo->id);
+
+    $this->actingAs($moderator, 'sanctum');
+    $this->postJson(route('promo.store', ['film' => $newPromo->id]))->assertOk();
+
+    $this->getJson(route('promo.index'))
+        ->assertOk()
+        ->assertJsonPath('data.id', $newPromo->id);
+});
+
+test('cached promo keeps favorite status specific to each user', function (): void {
+    /** @var TestCase $this */
+    $film = Film::factory()->create([
+        'status' => FilmStatus::READY,
+        'is_promo' => true,
+    ]);
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $user->favorites()->attach($film->id);
+
+    $this->actingAs($user, 'sanctum');
+    $this->getJson(route('promo.index'))
+        ->assertOk()
+        ->assertJsonPath('data.is_favorite', true);
+
+    $this->actingAs($otherUser, 'sanctum');
+    $this->getJson(route('promo.index'))
+        ->assertOk()
+        ->assertJsonPath('data.is_favorite', false);
 });
 
 test('guest can view a film', function () {
@@ -166,6 +335,7 @@ test('guest can view a film', function () {
     $film->genres()->attach($genres->modelKeys());
     Comment::factory()->for($film)->create(['rating' => 6]);
     Comment::factory()->for($film)->create(['rating' => 8]);
+    Comment::factory()->for($film)->create(['rating' => null]);
 
     $response = $this->getJson(route('films.show', ['film' => $film->id]));
 

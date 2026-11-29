@@ -15,7 +15,10 @@ use App\Models\Film;
 use App\Models\Genre;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class FilmController extends Controller
 {
@@ -29,6 +32,7 @@ class FilmController extends Controller
         $orderBy = $request->validated('order_by', 'released');
         $orderDirection = $request->validated('order_to', 'desc');
         $films = Film::query()
+            ->forList()
             ->where('status', $status);
 
         if ($genreId !== null) {
@@ -42,7 +46,7 @@ class FilmController extends Controller
             $films->orderBy('released', $orderDirection);
         }
 
-        $films = $films->paginate(8);
+        $films = $films->paginate(8)->withQueryString();
 
         return new PaginatedResponse(new FilmListCollection($films)->resource);
     }
@@ -69,10 +73,13 @@ class FilmController extends Controller
     /**
      * Show a film.
      */
-    public function show(Film $film): Responsable
+    public function show(Request $request, Film $film): Responsable
     {
-        // TODO: Use database aggregates for rating and score count.
-        $film->load(['genres', 'comments']);
+        Gate::forUser($request->user('sanctum'))->authorize('view', $film);
+
+        $film->load('genres')
+            ->loadAvg('comments as average_rating', 'rating')
+            ->loadAggregate('comments as scores_count', 'rating', 'count');
 
         return new SuccessResponse(new FilmResource($film)->resolve());
     }
@@ -98,7 +105,11 @@ class FilmController extends Controller
             }
         });
 
-        $film->load(['genres', 'comments']);
+        Cache::forget('promo');
+
+        $film->load('genres')
+            ->loadAvg('comments as average_rating', 'rating')
+            ->loadAggregate('comments as scores_count', 'rating', 'count');
 
         return new SuccessResponse(new FilmResource($film)->resolve());
     }
@@ -111,6 +122,7 @@ class FilmController extends Controller
         $genreIds = $film->genres()->allRelatedIds();
 
         $similarFilms = Film::query()
+            ->forList()
             ->where('status', FilmStatus::READY->value)
             ->whereKeyNot($film->id)
             ->whereHas('genres', fn (Builder $query): Builder => $query->whereIn('genres.id', $genreIds))

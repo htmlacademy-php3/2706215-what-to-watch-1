@@ -24,7 +24,7 @@ class UpdateCommentRequest extends FormRequest
     {
         return [
             'text' => ['required', 'string', 'min:50', 'max:400'],
-            'rating' => ['sometimes', 'integer', 'min:1', 'max:10'],
+            'rating' => ['integer', 'min:1', 'max:10'],
         ];
     }
 }

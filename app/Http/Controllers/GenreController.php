@@ -8,6 +8,7 @@ use App\Http\Resources\GenreResource;
 use App\Http\Responses\SuccessResponse;
 use App\Models\Genre;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Support\Facades\Cache;
 
 class GenreController extends Controller
 {
@@ -27,6 +28,8 @@ class GenreController extends Controller
     public function update(UpdateGenreRequest $request, Genre $genre): Responsable
     {
         $genre->update($request->validated());
+
+        Cache::forget('promo');
 
         return new SuccessResponse(new GenreResource($genre)->resolve());
     }

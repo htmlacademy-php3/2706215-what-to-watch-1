@@ -8,6 +8,7 @@ use App\Models\Genre;
 use App\Repositories\MovieRepositoryInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class UpdateFilmFromSource implements ShouldQueue
@@ -48,5 +49,7 @@ class UpdateFilmFromSource implements ShouldQueue
 
             $film->genres()->sync($genreIds);
         });
+
+        Cache::forget('promo');
     }
 }

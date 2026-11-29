@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enum\FilmStatus;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,13 @@ class IndexFilmRequest extends FormRequest
             return true;
         }
 
-        return $this->user('sanctum')?->can('moderate') ?? false;
+        $user = $this->user('sanctum');
+
+        if ($user === null) {
+            throw new AuthenticationException;
+        }
+
+        return $user->can('moderate');
     }
 
     /**
@@ -32,10 +39,10 @@ class IndexFilmRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'genre' => ['sometimes', 'integer'],
+            'genre' => ['integer'],
             'status' => ['sometimes', 'required', Rule::enum(FilmStatus::class)],
-            'order_by' => ['sometimes', Rule::in(['released', 'rating'])],
-            'order_to' => ['sometimes', Rule::in(['asc', 'desc'])],
+            'order_by' => [Rule::in(['released', 'rating'])],
+            'order_to' => [Rule::in(['asc', 'desc'])],
         ];
     }
 }

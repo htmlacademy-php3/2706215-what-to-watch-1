@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enum\FilmStatus;
 use Database\Factories\FilmFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -35,6 +37,8 @@ use Illuminate\Support\Carbon;
  * @property-read Genre[]|Collection $genres
  * @property-read Comment[]|Collection $comments
  * @property-read float $rating
+ * @property-read float|null $average_rating
+ * @property-read int $scores_count
  */
 #[Fillable(['name', 'imdb_id', 'poster_image', 'preview_image', 'background_image', 'background_color', 'video_link', 'preview_video_link', 'description', 'director', 'starring', 'run_time', 'released', 'status', 'is_promo'])]
 class Film extends Model
@@ -51,7 +55,25 @@ class Film extends Model
             'starring' => 'array',
             'status' => FilmStatus::class,
             'is_promo' => 'boolean',
+            'average_rating' => 'float',
+            'scores_count' => 'integer',
         ];
+    }
+
+    /**
+     * Select the film attributes used in lists.
+     *
+     * @param  Builder<Film>  $query
+     */
+    #[Scope]
+    protected function forList(Builder $query): void
+    {
+        $query->select([
+            'films.id',
+            'films.name',
+            'films.preview_image',
+            'films.preview_video_link',
+        ]);
     }
 
     /**

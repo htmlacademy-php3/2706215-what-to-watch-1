@@ -16,7 +16,9 @@ class FavoriteController extends Controller
      */
     public function index(Request $request): Responsable
     {
-        $films = $request->user()->favorites()->paginate(8);
+        $films = $request->user()->favorites()
+            ->forList()
+            ->paginate(8);
 
         return new PaginatedResponse(new FilmListCollection($films)->resource);
     }

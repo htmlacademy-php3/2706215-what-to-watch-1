@@ -33,8 +33,8 @@ class FilmResource extends JsonResource
             'released' => $this->released,
             'status' => $this->status,
             'genres' => GenreResource::collection($this->genres),
-            'rating' => $this->rating,
-            'scores_count' => $this->comments->whereNotNull('rating')->count(),
+            'rating' => $this->average_rating ?? 0.0,
+            'scores_count' => $this->scores_count,
             'is_favorite' => $this->when(
                 $user !== null,
                 fn (): bool => $user->favorites()->whereKey($this->id)->exists(),

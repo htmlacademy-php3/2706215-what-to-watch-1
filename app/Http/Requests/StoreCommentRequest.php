@@ -27,7 +27,6 @@ class StoreCommentRequest extends FormRequest
             'text' => ['required', 'string', 'min:50', 'max:400'],
             'rating' => ['required', 'integer', 'min:1', 'max:10'],
             'comment_id' => [
-                'sometimes',
                 'integer',
                 Rule::exists('comments', 'id')->where('film_id', $this->route('film')->id),
             ],
