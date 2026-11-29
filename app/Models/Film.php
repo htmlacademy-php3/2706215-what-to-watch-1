@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enum\FilmStatus;
 use Database\Factories\FilmFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -56,6 +58,22 @@ class Film extends Model
             'average_rating' => 'float',
             'scores_count' => 'integer',
         ];
+    }
+
+    /**
+     * Select the film attributes used in lists.
+     *
+     * @param  Builder<Film>  $query
+     */
+    #[Scope]
+    protected function forList(Builder $query): void
+    {
+        $query->select([
+            'films.id',
+            'films.name',
+            'films.preview_image',
+            'films.preview_video_link',
+        ]);
     }
 
     /**

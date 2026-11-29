@@ -31,6 +31,7 @@ class FilmController extends Controller
         $orderBy = $request->validated('order_by', 'released');
         $orderDirection = $request->validated('order_to', 'desc');
         $films = Film::query()
+            ->forList()
             ->where('status', $status);
 
         if ($genreId !== null) {
@@ -118,6 +119,7 @@ class FilmController extends Controller
         $genreIds = $film->genres()->allRelatedIds();
 
         $similarFilms = Film::query()
+            ->forList()
             ->where('status', FilmStatus::READY->value)
             ->whereKeyNot($film->id)
             ->whereHas('genres', fn (Builder $query): Builder => $query->whereIn('genres.id', $genreIds))
