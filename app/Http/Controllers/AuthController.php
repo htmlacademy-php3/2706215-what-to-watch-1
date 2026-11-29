@@ -3,20 +3,50 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterRequest;
 use App\Http\Responses\AuthResponse;
 use App\Http\Responses\SuccessResponse;
+use App\Models\User;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class AuthController extends Controller
 {
     /**
      * User registration.
      */
-    public function register(Request $request): Responsable
+    public function register(RegisterRequest $request): Responsable
     {
-        return new SuccessResponse([]);
+        $userData = $request->safe()->except(['file']);
+        $avatarPath = null;
+
+        try {
+            if ($request->hasFile('file')) {
+                $avatarPath = $request->file('file')->store('avatars', 'public');
+
+                abort_if($avatarPath === false, 500, 'Не удалось сохранить аватар.');
+
+                $userData['avatar'] = Storage::disk('public')->url($avatarPath);
+            }
+
+            $token = DB::transaction(function () use ($userData): string {
+                $user = User::query()->create($userData);
+
+                return $user->createToken('auth-token')->plainTextToken;
+            });
+        } catch (Throwable $exception) {
+            if (is_string($avatarPath)) {
+                Storage::disk('public')->delete($avatarPath);
+            }
+
+            throw $exception;
+        }
+
+        return new SuccessResponse(['token' => $token]);
     }
 
     /**
