@@ -8,6 +8,7 @@ use App\Models\Genre;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
@@ -315,6 +316,8 @@ test('client cannot create a film', function () {
 
 test('moderator can create a film', function () {
     /** @var TestCase $this */
+    Queue::fake();
+
     $moderatorRole = Role::query()
         ->where('name', UserRole::MODERATOR->value)
         ->firstOrFail();
