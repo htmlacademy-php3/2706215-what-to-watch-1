@@ -253,6 +253,7 @@ test('guest can view a film', function () {
     $film->genres()->attach($genres->modelKeys());
     Comment::factory()->for($film)->create(['rating' => 6]);
     Comment::factory()->for($film)->create(['rating' => 8]);
+    Comment::factory()->for($film)->create(['rating' => null]);
 
     $response = $this->getJson(route('films.show', ['film' => $film->id]));
 

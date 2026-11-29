@@ -17,7 +17,10 @@ class PromoController extends Controller
      */
     public function index(Request $request): Responsable
     {
-        $film = Film::with(['genres', 'comments'])
+        $film = Film::query()
+            ->with('genres')
+            ->withAvg('comments as average_rating', 'rating')
+            ->withAggregate('comments as scores_count', 'rating', 'count')
             ->where('is_promo', true)
             ->firstOrFail();
 
@@ -38,7 +41,9 @@ class PromoController extends Controller
             $film->update(['is_promo' => true]);
         });
 
-        $film->load(['genres', 'comments']);
+        $film->load('genres')
+            ->loadAvg('comments as average_rating', 'rating')
+            ->loadAggregate('comments as scores_count', 'rating', 'count');
 
         return new SuccessResponse(new FilmResource($film)->resolve());
     }

@@ -75,8 +75,9 @@ class FilmController extends Controller
     {
         Gate::forUser($request->user('sanctum'))->authorize('view', $film);
 
-        // TODO: Use database aggregates for rating and score count.
-        $film->load(['genres', 'comments']);
+        $film->load('genres')
+            ->loadAvg('comments as average_rating', 'rating')
+            ->loadAggregate('comments as scores_count', 'rating', 'count');
 
         return new SuccessResponse(new FilmResource($film)->resolve());
     }
@@ -102,7 +103,9 @@ class FilmController extends Controller
             }
         });
 
-        $film->load(['genres', 'comments']);
+        $film->load('genres')
+            ->loadAvg('comments as average_rating', 'rating')
+            ->loadAggregate('comments as scores_count', 'rating', 'count');
 
         return new SuccessResponse(new FilmResource($film)->resolve());
     }
