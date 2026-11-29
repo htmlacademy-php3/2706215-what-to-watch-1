@@ -10,8 +10,8 @@ class ErrorResponse extends BaseResponse
     private const DEFAULT_CODE = 500;
 
     /**
-     * @param string|null $message Null uses the exception message.
-     * @param int|null $code Null uses the HTTP exception status or 500.
+     * @param  string|null  $message  Null uses the exception message.
+     * @param  int|null  $code  Null uses the HTTP exception status or 500.
      */
     public function __construct(
         Throwable $exception,
@@ -30,6 +30,9 @@ class ErrorResponse extends BaseResponse
         );
     }
 
+    /**
+     * @return array{}
+     */
     protected function payload(): array
     {
         return [];
