@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
@@ -20,7 +19,6 @@ beforeEach(function (): void {
 });
 
 test('guest can view the film list', function () {
-    /** @var TestCase $this */
     $films = Film::factory()->count(3)
         ->sequence(['released' => 2001], ['released' => 2003], ['released' => 2002])
         ->create(['status' => FilmStatus::READY->value]);
@@ -62,7 +60,6 @@ test('guest can view the film list', function () {
 });
 
 test('guest can view the second page of films', function () {
-    /** @var TestCase $this */
     $oldestFilm = Film::factory()->create([
         'status' => FilmStatus::READY->value,
         'released' => 2000,
@@ -83,7 +80,6 @@ test('guest can view the second page of films', function () {
 });
 
 test('guest can follow pagination links preserving film filters and sorting', function () {
-    /** @var TestCase $this */
     $genre = Genre::factory()->create();
     $newestFilm = Film::factory()->hasAttached($genre)->create([
         'status' => FilmStatus::READY->value,
@@ -121,7 +117,6 @@ test('guest can follow pagination links preserving film filters and sorting', fu
 });
 
 test('guest can filter films by genre', function () {
-    /** @var TestCase $this */
     $genre = Genre::factory()->create();
     $film = Film::factory()->create(['status' => FilmStatus::READY->value]);
     $film->genres()->attach($genre->id);
@@ -135,7 +130,6 @@ test('guest can filter films by genre', function () {
 });
 
 test('guest can sort films by release year ascending', function () {
-    /** @var TestCase $this */
     $newFilm = Film::factory()->create([
         'status' => FilmStatus::READY->value,
         'released' => 2020,
@@ -156,7 +150,6 @@ test('guest can sort films by release year ascending', function () {
 });
 
 test('guest can sort films by average rating', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create(['status' => FilmStatus::READY->value]);
     Comment::factory()->for($film)->create(['rating' => 4]);
     Comment::factory()->for($film)->create(['rating' => 8]);
@@ -173,7 +166,6 @@ test('guest can sort films by average rating', function () {
 });
 
 test('moderator can filter films by status', function () {
-    /** @var TestCase $this */
     $moderatorRole = Role::query()
         ->where('name', UserRole::MODERATOR->value)
         ->firstOrFail();
@@ -192,14 +184,12 @@ test('moderator can filter films by status', function () {
 });
 
 test('guest cannot request films with an unpublished status', function (string $status) {
-    /** @var TestCase $this */
     $response = $this->getJson(route('films.index', ['status' => $status]));
 
     $response->assertUnauthorized();
 })->with(['pending', 'moderate']);
 
 test('client cannot view films awaiting moderation', function (string $status) {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -208,8 +198,11 @@ test('client cannot view films awaiting moderation', function (string $status) {
     $response->assertForbidden();
 })->with(['pending', 'moderate']);
 
-test('film card and promo respect publication status and user role', function (?string $role, string $status, int $expectedStatus) {
-    /** @var TestCase $this */
+test('film card and promo respect publication status and user role', function (
+    ?string $role,
+    string $status,
+    int $expectedStatus,
+) {
     $film = Film::factory()->create([
         'status' => $status,
         'is_promo' => true,
@@ -233,7 +226,6 @@ test('film card and promo respect publication status and user role', function (?
 ]);
 
 test('guest can view film card and promo after publication', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create([
         'status' => FilmStatus::PENDING,
         'is_promo' => true,
@@ -252,7 +244,6 @@ test('guest can view film card and promo after publication', function () {
 });
 
 test('repeated promo requests use cached data without database queries', function (): void {
-    /** @var TestCase $this */
     $genre = Genre::factory()->create();
     $film = Film::factory()->hasAttached($genre)->create([
         'status' => FilmStatus::READY,
@@ -279,7 +270,6 @@ test('repeated promo requests use cached data without database queries', functio
 });
 
 test('changing promo through the API invalidates cached data', function (): void {
-    /** @var TestCase $this */
     $originalPromo = Film::factory()->create([
         'status' => FilmStatus::READY,
         'is_promo' => true,
@@ -306,7 +296,6 @@ test('changing promo through the API invalidates cached data', function (): void
 });
 
 test('cached promo keeps favorite status specific to each user', function (): void {
-    /** @var TestCase $this */
     $film = Film::factory()->create([
         'status' => FilmStatus::READY,
         'is_promo' => true,
@@ -327,7 +316,6 @@ test('cached promo keeps favorite status specific to each user', function (): vo
 });
 
 test('guest can view a film', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create([
         'status' => FilmStatus::READY->value,
     ]);
@@ -379,7 +367,6 @@ test('guest can view a film', function () {
 });
 
 test('guest cannot view a nonexistent film', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create([
         'status' => FilmStatus::READY->value,
     ]);
@@ -393,7 +380,6 @@ test('guest cannot view a nonexistent film', function () {
 });
 
 test('authenticated user can view a favorite film', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $film = Film::factory()->create([
         'status' => FilmStatus::READY->value,
@@ -409,7 +395,6 @@ test('authenticated user can view a favorite film', function () {
 });
 
 test('authenticated user can view a film outside favorites', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $film = Film::factory()->create([
         'status' => FilmStatus::READY->value,
@@ -424,7 +409,6 @@ test('authenticated user can view a film outside favorites', function () {
 });
 
 test('guest can view similar films', function () {
-    /** @var TestCase $this */
     $genre = Genre::factory()->create();
     $film = Film::factory()->create([
         'status' => FilmStatus::READY->value,
@@ -464,7 +448,6 @@ test('guest can view similar films', function () {
 });
 
 test('guest cannot create a film', function () {
-    /** @var TestCase $this */
     $response = $this->postJson(route('films.store'), [
         'imdb_id' => 'tt0111161',
     ]);
@@ -473,7 +456,6 @@ test('guest cannot create a film', function () {
 });
 
 test('client cannot create a film', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -485,7 +467,6 @@ test('client cannot create a film', function () {
 });
 
 test('moderator can create a film', function () {
-    /** @var TestCase $this */
     Queue::fake();
 
     $moderatorRole = Role::query()
@@ -514,7 +495,6 @@ test('moderator can create a film', function () {
 });
 
 test('guest cannot update a film', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create();
 
     $response = $this->patchJson(route('films.update', ['film' => $film->id]), [
@@ -525,7 +505,6 @@ test('guest cannot update a film', function () {
 });
 
 test('client cannot update a film', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $film = Film::factory()->create();
     $this->actingAs($user);
@@ -538,7 +517,6 @@ test('client cannot update a film', function () {
 });
 
 test('moderator can update a film', function () {
-    /** @var TestCase $this */
     $moderatorRole = Role::query()
         ->where('name', UserRole::MODERATOR->value)
         ->firstOrFail();
@@ -598,7 +576,6 @@ test('moderator can update a film', function () {
 });
 
 test('guest cannot view similar films for a nonexistent film', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create();
     $filmId = $film->id;
     $film->delete();
@@ -610,7 +587,6 @@ test('guest cannot view similar films for a nonexistent film', function () {
 });
 
 test('moderator cannot update a nonexistent film', function () {
-    /** @var TestCase $this */
     $moderatorRole = Role::query()
         ->where('name', UserRole::MODERATOR->value)
         ->firstOrFail();

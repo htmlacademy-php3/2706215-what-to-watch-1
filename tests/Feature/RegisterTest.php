@@ -7,12 +7,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
 test('guest can register without avatar and access profile with issued token', function () {
-    /** @var TestCase $this */
     $clientRole = Role::query()
         ->where('name', UserRole::CLIENT->value)
         ->firstOrFail();
@@ -64,7 +62,6 @@ test('guest can register without avatar and access profile with issued token', f
 });
 
 test('guest can register with avatar and view its public URL in profile', function () {
-    /** @var TestCase $this */
     Storage::fake('public');
     $avatar = UploadedFile::fake()->image('avatar.jpg')->size(10240);
     $email = fake()->unique()->safeEmail();
@@ -83,7 +80,7 @@ test('guest can register with avatar and view its public URL in profile', functi
         'data' => ['token'],
     ]);
 
-    $avatarPath = 'avatars/'.$avatar->hashName();
+    $avatarPath = 'avatars/' . $avatar->hashName();
     $avatarUrl = Storage::disk('public')->url($avatarPath);
     $user = User::query()->where('email', $email)->firstOrFail();
 
@@ -103,7 +100,6 @@ test('guest can register with avatar and view its public URL in profile', functi
 });
 
 test('guest cannot register without required fields', function () {
-    /** @var TestCase $this */
     $response = $this->postJson(route('auth.register'), []);
 
     $response->assertUnprocessable();
@@ -114,7 +110,6 @@ test('guest cannot register without required fields', function () {
 });
 
 test('guest cannot register when password confirmation does not match', function () {
-    /** @var TestCase $this */
     $response = $this->postJson(route('auth.register'), [
         'name' => fake()->name(),
         'email' => fake()->unique()->safeEmail(),
@@ -130,7 +125,6 @@ test('guest cannot register when password confirmation does not match', function
 });
 
 test('guest cannot register with an existing email', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
 
     $response = $this->postJson(route('auth.register'), [

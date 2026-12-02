@@ -6,12 +6,10 @@ use App\Models\Film;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
 test('guest can view film comments', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create();
     $comments = Comment::factory()->count(2)->for($film)
         ->sequence(
@@ -32,10 +30,17 @@ test('guest can view film comments', function () {
             '*' => ['id', 'text', 'rating', 'author_name', 'created_at'],
         ],
     ]);
-    $response->assertJsonPath('data.0.id', $comments->last()->id);
-    $response->assertJsonPath('data.1.id', $comments->first()->id);
+    $lastComment = $comments->last();
+    $firstComment = $comments->first();
+    $this->assertNotNull($lastComment);
+    $this->assertNotNull($firstComment);
+    $response->assertJsonPath('data.0.id', $lastComment->id);
+    $response->assertJsonPath('data.1.id', $firstComment->id);
 
     foreach ($comments as $comment) {
+        $this->assertNotNull($comment->user);
+        $this->assertNotNull($comment->created_at);
+
         $response->assertJsonFragment([
             'id' => $comment->id,
             'text' => $comment->text,
@@ -47,7 +52,6 @@ test('guest can view film comments', function () {
 });
 
 test('guest sees anonymous comment author as guest', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create();
     Comment::factory()->for($film)->create(['user_id' => null]);
 
@@ -58,7 +62,6 @@ test('guest sees anonymous comment author as guest', function () {
 });
 
 test('guest cannot view comments of a nonexistent film', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create();
     $filmId = $film->id;
     $film->delete();
@@ -70,7 +73,6 @@ test('guest cannot view comments of a nonexistent film', function () {
 });
 
 test('guest cannot create a comment', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create();
 
     $response = $this->postJson(route('comments.store', ['film' => $film->id]), [
@@ -82,7 +84,6 @@ test('guest cannot create a comment', function () {
 });
 
 test('authenticated user can create a comment', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $film = Film::factory()->create();
     $text = fake()->realTextBetween(50, 400);
@@ -111,7 +112,6 @@ test('authenticated user can create a comment', function () {
 });
 
 test('authenticated user can reply to a comment', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $film = Film::factory()->create();
     $parentComment = Comment::factory()->for($film)->create();
@@ -137,7 +137,6 @@ test('authenticated user can reply to a comment', function () {
 });
 
 test('guest cannot update a comment', function () {
-    /** @var TestCase $this */
     $comment = Comment::factory()->create();
 
     $response = $this->patchJson(route('comments.update', ['comment' => $comment->id]), [
@@ -148,7 +147,6 @@ test('guest cannot update a comment', function () {
 });
 
 test('user cannot update another user\'s comment', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $comment = Comment::factory()->create();
     $this->actingAs($user);
@@ -161,7 +159,6 @@ test('user cannot update another user\'s comment', function () {
 });
 
 test('user can update own comment', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $comment = Comment::factory()->for($user)->create(['rating' => 5]);
     $text = fake()->realTextBetween(50, 400);
@@ -185,7 +182,6 @@ test('user can update own comment', function () {
 });
 
 test('moderator can update another user\'s comment', function () {
-    /** @var TestCase $this */
     $moderatorRole = Role::query()
         ->where('name', UserRole::MODERATOR->value)
         ->firstOrFail();
@@ -213,7 +209,6 @@ test('moderator can update another user\'s comment', function () {
 });
 
 test('guest cannot delete a comment', function () {
-    /** @var TestCase $this */
     $comment = Comment::factory()->create();
 
     $response = $this->deleteJson(route('comments.destroy', ['comment' => $comment->id]));
@@ -222,7 +217,6 @@ test('guest cannot delete a comment', function () {
 });
 
 test('user cannot delete another user\'s comment', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $comment = Comment::factory()->create();
     $this->actingAs($user);
@@ -234,7 +228,6 @@ test('user cannot delete another user\'s comment', function () {
 });
 
 test('user can delete own comment without replies', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $comment = Comment::factory()->for($user)->create();
     $this->actingAs($user);
@@ -247,7 +240,6 @@ test('user can delete own comment without replies', function () {
 });
 
 test('user cannot delete own comment with replies', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $comment = Comment::factory()->for($user)->create();
     $reply = Comment::factory()->for($comment->film)->for($comment, 'parent')->create();
@@ -261,7 +253,6 @@ test('user cannot delete own comment with replies', function () {
 });
 
 test('moderator can delete another user\'s comment with all descendants', function () {
-    /** @var TestCase $this */
     $moderatorRole = Role::query()
         ->where('name', UserRole::MODERATOR->value)
         ->firstOrFail();
@@ -285,7 +276,6 @@ test('moderator can delete another user\'s comment with all descendants', functi
 });
 
 test('authenticated user cannot comment on a nonexistent film', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $film = Film::factory()->create();
     $filmId = $film->id;
@@ -302,7 +292,6 @@ test('authenticated user cannot comment on a nonexistent film', function () {
 });
 
 test('user cannot update a nonexistent comment', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $comment = Comment::factory()->for($user)->create();
     $commentId = $comment->id;
@@ -318,7 +307,6 @@ test('user cannot update a nonexistent comment', function () {
 });
 
 test('user cannot delete a nonexistent comment', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $comment = Comment::factory()->for($user)->create();
     $commentId = $comment->id;

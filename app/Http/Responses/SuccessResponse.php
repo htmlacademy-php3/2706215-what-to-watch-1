@@ -2,6 +2,8 @@
 
 namespace App\Http\Responses;
 
+use Override;
+
 class SuccessResponse extends BaseResponse
 {
     /**
@@ -23,10 +25,11 @@ class SuccessResponse extends BaseResponse
      *
      * @return array{data: array<array-key, mixed>}
      */
+    #[Override]
     protected function payload(): array
     {
-        return $this->compact([
+        return [
             'data' => $this->data,
-        ]);
+        ];
     }
 }

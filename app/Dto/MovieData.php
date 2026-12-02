@@ -19,7 +19,8 @@ final readonly class MovieData
         public ?int $runTime,
         public ?int $released,
         public array $genres,
-    ) {}
+    ) {
+    }
 
     /**
      * @return array{

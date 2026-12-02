@@ -2,6 +2,7 @@
 
 namespace App\Http\Responses;
 
+use Override;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -33,6 +34,7 @@ class ErrorResponse extends BaseResponse
     /**
      * @return array{}
      */
+    #[Override]
     protected function payload(): array
     {
         return [];

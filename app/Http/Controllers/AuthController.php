@@ -9,6 +9,7 @@ use App\Http\Responses\SuccessResponse;
 use App\Models\User;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -25,8 +26,10 @@ class AuthController extends Controller
         $avatarPath = null;
 
         try {
-            if ($request->hasFile('file')) {
-                $avatarPath = $request->file('file')->store('avatars', 'public');
+            $avatarFile = $request->file('file');
+
+            if ($avatarFile instanceof UploadedFile) {
+                $avatarPath = $avatarFile->store('avatars', 'public');
 
                 abort_if($avatarPath === false, 500, 'Не удалось сохранить аватар.');
 
@@ -58,7 +61,7 @@ class AuthController extends Controller
             return new AuthResponse(message: 'Неверный email или пароль.');
         }
 
-        $user = Auth::user();
+        $user = $this->authenticatedUser($request);
 
         if ($request->hasSession()) {
             $request->session()->regenerate();
@@ -74,7 +77,7 @@ class AuthController extends Controller
      */
     public function logout(Request $request): Responsable
     {
-        Auth::user()->tokens()->delete();
+        $this->authenticatedUser($request)->tokens()->delete();
 
         if ($request->hasSession()) {
             Auth::guard('web')->logout();

@@ -2,6 +2,8 @@
 
 namespace App\Http\Responses;
 
+use Override;
+
 class ValidationResponse extends BaseResponse
 {
     /**
@@ -23,10 +25,11 @@ class ValidationResponse extends BaseResponse
      *
      * @return array{errors: array<string, list<string>>}
      */
+    #[Override]
     protected function payload(): array
     {
-        return $this->compact([
+        return [
             'errors' => $this->errors,
-        ]);
+        ];
     }
 }

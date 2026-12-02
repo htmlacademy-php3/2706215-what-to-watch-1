@@ -6,6 +6,9 @@ use App\Enum\UserRole;
 use App\Models\Role;
 use Illuminate\Database\Seeder;
 
+/**
+ * @api
+ */
 class RoleSeeder extends Seeder
 {
     /**

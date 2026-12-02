@@ -6,6 +6,7 @@ use App\Models\Comment;
 use App\Models\Film;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Override;
 
 /**
  * @extends Factory<Comment>
@@ -17,6 +18,7 @@ class CommentFactory extends Factory
      *
      * @return array<string, mixed>
      */
+    #[Override]
     public function definition(): array
     {
         return [

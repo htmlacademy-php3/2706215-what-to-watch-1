@@ -16,7 +16,7 @@ class FavoriteController extends Controller
      */
     public function index(Request $request): Responsable
     {
-        $films = $request->user()->favorites()
+        $films = $this->authenticatedUser($request)->favorites()
             ->forList()
             ->paginate(8);
 
@@ -28,7 +28,7 @@ class FavoriteController extends Controller
      */
     public function store(Request $request, Film $film): Responsable
     {
-        $favorites = $request->user()->favorites();
+        $favorites = $this->authenticatedUser($request)->favorites();
 
         if ($favorites->whereKey($film->id)->exists()) {
             abort(422, 'Фильм уже добавлен в избранное.');
@@ -44,7 +44,7 @@ class FavoriteController extends Controller
      */
     public function destroy(Request $request, Film $film): Responsable
     {
-        $deletedCount = $request->user()->favorites()->detach($film->id);
+        $deletedCount = $this->authenticatedUser($request)->favorites()->detach($film->id);
 
         if ($deletedCount === 0) {
             abort(422, 'Фильм отсутствует в избранном.');

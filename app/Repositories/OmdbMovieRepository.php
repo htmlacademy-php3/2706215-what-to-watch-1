@@ -23,7 +23,8 @@ final class OmdbMovieRepository implements MovieRepositoryInterface
         private ClientInterface $httpClient,
         private RequestFactoryInterface $requestFactory,
         private string $apiKey,
-    ) {}
+    ) {
+    }
 
     /**
      * {@inheritDoc}
@@ -42,7 +43,7 @@ final class OmdbMovieRepository implements MovieRepositoryInterface
 
         $request = $this->requestFactory->createRequest(
             'GET',
-            self::BASE_URL.'?'.$query
+            self::BASE_URL . '?' . $query
         );
 
         $response = $this->httpClient->sendRequest($request);

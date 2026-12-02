@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateUserRequest;
 use App\Http\Responses\SuccessResponse;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -17,7 +18,7 @@ class UserController extends Controller
      */
     public function show(Request $request): Responsable
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         return new SuccessResponse([
             'name' => $user->name,
@@ -32,13 +33,15 @@ class UserController extends Controller
      */
     public function update(UpdateUserRequest $request): Responsable
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $userData = $request->safe()->except(['file']);
         $avatarPath = null;
 
         try {
-            if ($request->hasFile('file')) {
-                $avatarPath = $request->file('file')->store('avatars', 'public');
+            $avatarFile = $request->file('file');
+
+            if ($avatarFile instanceof UploadedFile) {
+                $avatarPath = $avatarFile->store('avatars', 'public');
 
                 abort_if($avatarPath === false, 500, 'Не удалось сохранить аватар.');
 

@@ -3,12 +3,10 @@
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
-use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
 test('user can log in and access profile until logging out', function (): void {
-    /** @var TestCase $this */
     $password = 'password123';
     $user = User::factory()->create(['password' => $password]);
 
@@ -43,7 +41,6 @@ test('user can log in and access profile until logging out', function (): void {
 });
 
 test('user cannot log in with an incorrect password', function (): void {
-    /** @var TestCase $this */
     $user = User::factory()->create(['password' => 'password123']);
 
     $response = $this->postJson(route('auth.login'), [
@@ -57,7 +54,6 @@ test('user cannot log in with an incorrect password', function (): void {
 });
 
 test('guest cannot log in without required fields', function (): void {
-    /** @var TestCase $this */
     $response = $this->postJson(route('auth.login'), []);
 
     $response->assertUnprocessable();

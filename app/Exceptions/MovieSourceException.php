@@ -9,4 +9,6 @@ use RuntimeException;
 /**
  * Indicates that an external movie source reported an unsuccessful response.
  */
-final class MovieSourceException extends RuntimeException {}
+final class MovieSourceException extends RuntimeException
+{
+}

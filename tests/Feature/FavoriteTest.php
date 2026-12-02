@@ -3,12 +3,10 @@
 use App\Models\Film;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
 test('user can view only own favorites in order', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
     $olderFilm = Film::factory()->create();
@@ -31,7 +29,6 @@ test('user can view only own favorites in order', function () {
 });
 
 test('user can add and remove a favorite', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $film = Film::factory()->create();
     $this->actingAs($user);
@@ -62,7 +59,6 @@ test('user can add and remove a favorite', function () {
 });
 
 test('guest cannot access favorites', function () {
-    /** @var TestCase $this */
     $film = Film::factory()->create();
 
     $this->getJson(route('favorites.index'))->assertUnauthorized();
@@ -73,7 +69,6 @@ test('guest cannot access favorites', function () {
 });
 
 test('user cannot change favorites for a nonexistent film', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $film = Film::factory()->create();
     $filmId = $film->id;

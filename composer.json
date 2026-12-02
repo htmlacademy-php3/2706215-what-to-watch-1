@@ -13,6 +13,7 @@
         "vlucas/phpdotenv": "^5.7"
     },
     "require-dev": {
+        "alies-dev/psalm-plugin-pest": "^1.0",
         "fakerphp/faker": "^1.23",
         "laravel-lang/lang": "^15.37",
         "laravel/pail": "^1.2.5",
@@ -23,7 +24,10 @@
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^4.0",
         "pestphp/pest-plugin-laravel": "^4.0",
-        "phpunit/phpunit": "^12.5.12"
+        "phpunit/phpunit": "^12.5.12",
+        "psalm/plugin-laravel": "^4.24",
+        "squizlabs/php_codesniffer": "^4.0",
+        "vimeo/psalm": "^7.24"
     },
     "autoload": {
         "psr-4": {

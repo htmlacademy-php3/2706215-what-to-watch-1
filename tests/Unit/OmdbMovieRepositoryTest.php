@@ -7,12 +7,10 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 
 test('repository requests and normalizes movie details', function () {
-    /** @var TestCase $this */
     $httpClient = $this->createMock(ClientInterface::class);
     $httpClient->expects($this->once())
         ->method('sendRequest')
@@ -28,7 +26,7 @@ test('repository requests and normalizes movie details', function () {
             'Year' => '1999',
             'Genre' => 'Action, Sci-Fi',
         ], JSON_THROW_ON_ERROR)));
-    $repository = new OmdbMovieRepository($httpClient, new HttpFactory, 'test-api-key');
+    $repository = new OmdbMovieRepository($httpClient, new HttpFactory(), 'test-api-key');
 
     $movieData = $repository->findByImdbId('tt0133093');
 
@@ -45,7 +43,6 @@ test('repository requests and normalizes movie details', function () {
 });
 
 test('repository reports an unsuccessful OMDb response', function () {
-    /** @var TestCase $this */
     $httpClient = $this->createMock(ClientInterface::class);
     $httpClient->expects($this->once())
         ->method('sendRequest')
@@ -53,7 +50,7 @@ test('repository reports an unsuccessful OMDb response', function () {
             'Response' => 'False',
             'Error' => 'Movie not found!',
         ], JSON_THROW_ON_ERROR)));
-    $repository = new OmdbMovieRepository($httpClient, new HttpFactory, 'test-api-key');
+    $repository = new OmdbMovieRepository($httpClient, new HttpFactory(), 'test-api-key');
 
     $this->expectException(MovieSourceException::class);
     $this->expectExceptionMessage('Movie not found!');
@@ -62,13 +59,12 @@ test('repository reports an unsuccessful OMDb response', function () {
 });
 
 test('repository propagates HTTP client failures', function () {
-    /** @var TestCase $this */
     $exception = new ConnectException('Connection failed.', new Request('GET', 'https://www.omdbapi.com/'));
     $httpClient = $this->createMock(ClientInterface::class);
     $httpClient->expects($this->once())
         ->method('sendRequest')
         ->willThrowException($exception);
-    $repository = new OmdbMovieRepository($httpClient, new HttpFactory, 'test-api-key');
+    $repository = new OmdbMovieRepository($httpClient, new HttpFactory(), 'test-api-key');
 
     $this->expectExceptionObject($exception);
 

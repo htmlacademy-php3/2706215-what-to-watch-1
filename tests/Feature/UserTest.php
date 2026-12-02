@@ -7,12 +7,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
 test('guest cannot update a profile', function () {
-    /** @var TestCase $this */
     $response = $this->patchJson(route('user.update'), [
         'name' => fake()->name(),
         'email' => fake()->unique()->safeEmail(),
@@ -23,7 +21,6 @@ test('guest cannot update a profile', function () {
 });
 
 test('user can update profile including password and avatar without changing role', function () {
-    /** @var TestCase $this */
     Storage::fake('public');
     $user = User::factory()->create();
     $moderatorRole = Role::query()
@@ -45,7 +42,7 @@ test('user can update profile including password and avatar without changing rol
         'role' => UserRole::MODERATOR->value,
     ]);
 
-    $avatarPath = 'avatars/'.$avatar->hashName();
+    $avatarPath = 'avatars/' . $avatar->hashName();
     $avatarUrl = Storage::disk('public')->url($avatarPath);
 
     $response->assertOk();
@@ -66,7 +63,6 @@ test('user can update profile including password and avatar without changing rol
 });
 
 test('user can keep own email and preserve omitted password and avatar', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create([
         'avatar' => 'https://example.com/storage/avatars/original.jpg',
     ]);
@@ -94,7 +90,6 @@ test('user can keep own email and preserve omitted password and avatar', functio
 });
 
 test('user cannot update profile with another users email', function () {
-    /** @var TestCase $this */
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
     $originalName = $user->name;

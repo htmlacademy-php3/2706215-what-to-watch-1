@@ -7,6 +7,9 @@ use App\Models\Film;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
+/**
+ * @api
+ */
 class FilmPolicy
 {
     /**

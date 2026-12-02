@@ -7,6 +7,9 @@ use App\Models\Film;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
+/**
+ * @api
+ */
 class CommentSeeder extends Seeder
 {
     /**
@@ -19,8 +22,8 @@ class CommentSeeder extends Seeder
 
         Comment::factory()
             ->count(100)
-            ->recycle($films)
-            ->recycle($users)
+            ->recycle($films->all())
+            ->recycle($users->all())
             ->create();
     }
 }

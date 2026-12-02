@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<psalm
+    xmlns="https://getpsalm.org/schema/config"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+    errorLevel="3"
+    resolveFromConfigFile="true"
+    hideExternalErrors="true"
+>
+    <projectFiles>
+        <directory name="app"/>
+        <directory name="bootstrap"/>
+        <directory name="config"/>
+        <directory name="database"/>
+        <directory name="routes"/>
+        <directory name="tests"/>
+
+        <ignoreFiles>
+            <directory name="bootstrap/cache"/>
+        </ignoreFiles>
+    </projectFiles>
+
+    <plugins>
+        <pluginClass class="Psalm\LaravelPlugin\Plugin"/>
+        <pluginClass class="AliesDev\PsalmPluginPest\Plugin"/>
+    </plugins>
+
+    <issueHandlers>
+        <RedundantCast>
+            <!-- Keep defensive env() casts even when string defaults narrow Psalm's inferred types. -->
+            <errorLevel type="info">
+                <file name="config/app.php"/>
+                <file name="config/cache.php"/>
+                <file name="config/database.php"/>
+                <file name="config/logging.php"/>
+                <file name="config/mail.php"/>
+                <file name="config/session.php"/>
+            </errorLevel>
+        </RedundantCast>
+    </issueHandlers>
+</psalm>

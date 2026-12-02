@@ -11,12 +11,10 @@ use App\Models\User;
 use App\Repositories\MovieRepositoryInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
-use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
 test('job updates film from source', function () {
-    /** @var TestCase $this */
     $genre = Genre::factory()->create();
     $film = Film::factory()->create([
         'status' => FilmStatus::PENDING,
@@ -61,7 +59,6 @@ test('job updates film from source', function () {
 });
 
 test('creating film pushes update job to queue', function () {
-    /** @var TestCase $this */
     Queue::fake();
 
     $moderatorRole = Role::query()

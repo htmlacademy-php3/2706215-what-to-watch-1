@@ -5,6 +5,9 @@ namespace Database\Seeders;
 use App\Models\Genre;
 use Illuminate\Database\Seeder;
 
+/**
+ * @api
+ */
 class GenreSeeder extends Seeder
 {
     /**
