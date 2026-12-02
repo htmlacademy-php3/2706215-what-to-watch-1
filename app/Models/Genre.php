@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read Film[]|Collection $films
+ * @property-read Collection<int, Film> $films
  */
 #[Fillable(['name'])]
 // API fields are defined by resources instead of hidden.

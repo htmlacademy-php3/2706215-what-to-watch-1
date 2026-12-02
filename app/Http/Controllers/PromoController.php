@@ -33,7 +33,7 @@ class PromoController extends Controller
             ];
         });
 
-        $film = (new Film)->newFromBuilder($data['attributes']);
+        $film = (new Film())->newFromBuilder($data['attributes']);
         $film->setRelation('genres', Genre::hydrate($data['genres']));
 
         Gate::forUser($request->user('sanctum'))->authorize('view', $film);

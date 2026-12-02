@@ -11,7 +11,7 @@ class FilmTest extends TestCase
     /**
      * Verify that the film's rating is the average of its comment ratings.
      */
-    public function test_rating_is_average_of_comment_ratings(): void
+    public function testRatingIsAverageOfCommentRatings(): void
     {
         $film = Film::factory()->make();
 
@@ -37,7 +37,7 @@ class FilmTest extends TestCase
     /**
      * Verify that a film without comments has a zero rating.
      */
-    public function test_rating_is_zero_when_film_has_no_comments(): void
+    public function testRatingIsZeroWhenFilmHasNoComments(): void
     {
         $film = Film::factory()->make();
 

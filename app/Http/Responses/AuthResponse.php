@@ -2,6 +2,8 @@
 
 namespace App\Http\Responses;
 
+use Override;
+
 class AuthResponse extends BaseResponse
 {
     /**
@@ -18,6 +20,7 @@ class AuthResponse extends BaseResponse
     /**
      * @return array{}
      */
+    #[Override]
     protected function payload(): array
     {
         return [];

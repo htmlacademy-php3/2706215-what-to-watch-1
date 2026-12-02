@@ -35,7 +35,7 @@ class FilmController extends Controller
             ->forList()
             ->where('status', $status);
 
-        if ($genreId !== null) {
+        if ($request->has('genre')) {
             $films->whereHas('genres', fn (Builder $query): Builder => $query->whereKey($genreId));
         }
 
@@ -94,7 +94,7 @@ class FilmController extends Controller
 
             $genreNames = $request->validated('genre');
 
-            if ($genreNames !== null) {
+            if ($request->has('genre')) {
                 $genreIds = [];
 
                 foreach ($genreNames as $genreName) {

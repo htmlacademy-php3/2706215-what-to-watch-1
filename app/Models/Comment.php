@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property-read Film $film
  * @property-read User|null $user
  * @property-read Comment|null $parent
- * @property-read Comment[]|Collection $replies
+ * @property-read Collection<int, Comment> $replies
  */
 #[Fillable(['film_id', 'user_id', 'text', 'rating', 'comment_id'])]
 class Comment extends Model
@@ -69,6 +69,7 @@ class Comment extends Model
      * Get the author's name when reading the author_name property.
      *
      * @return Attribute<string, never>
+     * @api
      */
     protected function authorName(): Attribute
     {

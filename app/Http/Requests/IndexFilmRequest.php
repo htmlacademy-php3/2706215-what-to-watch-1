@@ -15,17 +15,19 @@ class IndexFilmRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        if (!in_array($this->query('status'), [
-            FilmStatus::PENDING->value,
-            FilmStatus::MODERATE->value,
-        ], true)) {
+        if (
+            !in_array($this->query('status'), [
+                FilmStatus::PENDING->value,
+                FilmStatus::MODERATE->value,
+            ], true)
+        ) {
             return true;
         }
 
         $user = $this->user('sanctum');
 
         if ($user === null) {
-            throw new AuthenticationException;
+            throw new AuthenticationException();
         }
 
         return $user->can('moderate');

@@ -32,7 +32,7 @@ class CommentController extends Controller
     {
         $comment = $film->comments()->create([
             ...$request->validated(),
-            'user_id' => $request->user()->id,
+            'user_id' => $this->authenticatedUser($request)->id,
         ]);
 
         Cache::forget('promo');

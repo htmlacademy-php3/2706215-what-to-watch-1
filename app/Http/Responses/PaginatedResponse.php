@@ -3,6 +3,7 @@
 namespace App\Http\Responses;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Override;
 
 class PaginatedResponse extends BaseResponse
 {
@@ -32,6 +33,7 @@ class PaginatedResponse extends BaseResponse
      *     total: int
      * }
      */
+    #[Override]
     protected function payload(): array
     {
         return [

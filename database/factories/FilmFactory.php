@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enum\FilmStatus;
 use App\Models\Film;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Override;
 
 /**
  * @extends Factory<Film>
@@ -16,6 +17,7 @@ class FilmFactory extends Factory
      *
      * @return array<string, mixed>
      */
+    #[Override]
     public function definition(): array
     {
         return [
